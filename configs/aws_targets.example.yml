@@ -1,0 +1,11 @@
+# Copy this content into configs/aws_targets.yml and replace the example values.
+# Linux EC2 with Node Exporter usually exposes metrics on port 9100.
+# Windows EC2 with Windows Exporter usually exposes metrics on port 9182.
+- targets:
+    - "REPLACE_WITH_EC2_PUBLIC_IP:9100"
+  labels:
+    cloud: "aws"
+    environment: "aws"
+    remediation: "manual_review"
+    instance_id: "REPLACE_WITH_INSTANCE_ID"
+    role: "demo-ec2"

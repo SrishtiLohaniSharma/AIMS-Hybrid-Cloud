@@ -1,0 +1,26 @@
+---
+- name: Run conservative disk cleanup for AIMS
+  hosts: all
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Validate cleanup paths are configured
+      ansible.builtin.assert:
+        that:
+          - aims_cleanup_paths | length > 0
+        fail_msg: "Set aims_cleanup_paths before running this playbook."
+
+    - name: Find temporary files older than seven days
+      ansible.builtin.find:
+        paths: "{{ item }}"
+        age: 7d
+        file_type: file
+      loop: "{{ aims_cleanup_paths }}"
+      register: aims_old_temp_files
+
+    - name: Remove old temporary files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ aims_old_temp_files.results | map(attribute='files') | flatten }}"

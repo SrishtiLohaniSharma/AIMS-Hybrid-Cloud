@@ -1,0 +1,36 @@
+# my global config
+global:
+  scrape_interval: 15s 
+  evaluation_interval: 15s 
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+           - 127.0.0.1:9094 
+
+rule_files:
+  - "node_rules.yml"
+  - "production_rules.yml"
+  - "smoke_rules.yml"
+
+# A scrape configuration
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          app: "prometheus"
+
+  - job_name: "windows"
+    static_configs:
+      - targets: ["localhost:9182"]
+
+  - job_name: "aws_node"
+    file_sd_configs:
+      - files:
+          - "aws_targets.yml"
+    relabel_configs:
+      - target_label: environment
+        replacement: aws

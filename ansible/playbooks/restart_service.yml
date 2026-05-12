@@ -1,0 +1,17 @@
+---
+- name: Restart an approved service for AIMS
+  hosts: all
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Validate service name is provided
+      ansible.builtin.assert:
+        that:
+          - aims_service_name | length > 0
+        fail_msg: "Set aims_service_name before running this playbook."
+
+    - name: Restart service
+      ansible.builtin.service:
+        name: "{{ aims_service_name }}"
+        state: restarted

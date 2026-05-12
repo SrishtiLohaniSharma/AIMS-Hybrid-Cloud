@@ -1,0 +1,6 @@
+---
+aims_diagnostic_dir: /tmp/aims-diagnostics
+aims_service_name: ""
+aims_container_name: ""
+aims_cleanup_paths:
+  - /tmp

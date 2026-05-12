@@ -1,0 +1,34 @@
+---
+- name: Collect basic host diagnostics for AIMS
+  hosts: all
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Ensure diagnostic directory exists
+      ansible.builtin.file:
+        path: "{{ aims_diagnostic_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Capture uptime
+      ansible.builtin.command: uptime
+      register: aims_uptime
+      changed_when: false
+
+    - name: Capture disk usage
+      ansible.builtin.command: df -h
+      register: aims_disk_usage
+      changed_when: false
+
+    - name: Write diagnostic summary
+      ansible.builtin.copy:
+        dest: "{{ aims_diagnostic_dir }}/summary.txt"
+        mode: "0644"
+        content: |
+          Host: {{ inventory_hostname }}
+          Uptime:
+          {{ aims_uptime.stdout }}
+
+          Disk usage:
+          {{ aims_disk_usage.stdout }}

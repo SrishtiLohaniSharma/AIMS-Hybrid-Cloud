@@ -1,0 +1,13 @@
+groups:
+  - name: aims_smoke_test
+    rules:
+      - alert: AIMSPipelineSmokeTest
+        expr: vector(1)
+        for: 0s
+        labels:
+          severity: test
+          environment: local
+          remediation: none
+        annotations:
+          summary: "AIMS pipeline smoke test"
+          description: "Temporary alert used to verify Prometheus to Alertmanager to listener delivery."

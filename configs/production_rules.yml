@@ -1,0 +1,115 @@
+groups:
+  - name: aims_host_alerts
+    rules:
+      - alert: HighCPU
+        expr: 100 - (avg by(instance, job) (rate(windows_cpu_time_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+          environment: local
+          remediation: ansible
+          ansible_limit: local
+        annotations:
+          summary: "High CPU detected on {{ $labels.instance }}"
+          description: "CPU usage has been above 90 percent for 5 minutes. AIMS will collect diagnostics in dry-run mode unless active remediation is enabled."
+
+      - alert: HighMemory
+        expr: 100 * (windows_memory_committed_bytes / windows_memory_commit_limit) > 90
+        for: 5m
+        labels:
+          severity: warning
+          environment: local
+          remediation: ansible
+          ansible_limit: local
+        annotations:
+          summary: "High memory usage detected on {{ $labels.instance }}"
+          description: "Available memory is below the configured threshold. AIMS will collect memory diagnostics."
+
+      - alert: DiskPressure
+        expr: 100 * (1 - (windows_logical_disk_free_bytes{volume!~"HarddiskVolume.+"} / windows_logical_disk_size_bytes{volume!~"HarddiskVolume.+"})) > 85
+        for: 10m
+        labels:
+          severity: warning
+          environment: local
+          remediation: ansible
+          ansible_limit: local
+          cleanup_paths: "/tmp"
+        annotations:
+          summary: "Disk pressure detected on {{ $labels.instance }} {{ $labels.volume }}"
+          description: "Disk usage is above 85 percent for 10 minutes. Cleanup paths are intentionally conservative."
+
+      - alert: WindowsExporterDown
+        expr: up{job="windows"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          environment: local
+          remediation: ansible
+          ansible_limit: local
+          service: windows_exporter
+        annotations:
+          summary: "Windows Exporter is down on {{ $labels.instance }}"
+          description: "Prometheus cannot scrape Windows Exporter. AIMS can route this to the service restart playbook."
+
+  - name: aims_container_alerts
+    rules:
+      - alert: ContainerDown
+        expr: time() - container_last_seen{name!="", container_label_com_docker_compose_service!=""} > 120
+        for: 2m
+        labels:
+          severity: critical
+          environment: local
+          remediation: docker
+          ansible_limit: docker_hosts
+        annotations:
+          summary: "Container appears down: {{ $labels.name }}"
+          description: "cAdvisor has not seen this container recently. AIMS maps this alert to Docker container remediation."
+
+      - alert: ContainerHighCPU
+        expr: sum by(instance, name) (rate(container_cpu_usage_seconds_total{name!=""}[5m])) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          environment: local
+          remediation: docker
+          ansible_limit: docker_hosts
+        annotations:
+          summary: "High container CPU detected: {{ $labels.name }}"
+          description: "Container CPU usage is above 90 percent. AIMS classifies this as container health."
+
+  - name: aims_kubernetes_alerts
+    rules:
+      - alert: PodCrashLooping
+        expr: increase(kube_pod_container_status_restarts_total[10m]) > 3
+        for: 5m
+        labels:
+          severity: critical
+          environment: local
+          remediation: k8s
+        annotations:
+          summary: "Pod crash loop detected: {{ $labels.namespace }}/{{ $labels.pod }}"
+          description: "A Kubernetes pod restarted more than three times in 10 minutes. Kubernetes remediation is classified but not active yet."
+
+      - alert: DeploymentReplicasUnavailable
+        expr: kube_deployment_status_replicas_unavailable > 0
+        for: 5m
+        labels:
+          severity: warning
+          environment: local
+          remediation: k8s
+        annotations:
+          summary: "Deployment has unavailable replicas: {{ $labels.namespace }}/{{ $labels.deployment }}"
+          description: "One or more deployment replicas are unavailable. AIMS will classify this for future Kubernetes remediation."
+
+  - name: aims_cloud_alerts
+    rules:
+      - alert: CloudTargetDown
+        expr: up{environment="aws"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          environment: aws
+          remediation: manual_review
+        annotations:
+          summary: "AWS-monitored target is down: {{ $labels.instance }}"
+          description: "An AWS-labeled Prometheus target is unavailable. Kept as manual review while EC2 instances may be intentionally stopped."

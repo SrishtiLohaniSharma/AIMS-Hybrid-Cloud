@@ -1,0 +1,11 @@
+groups:
+  - name: aims_alerts
+    rules:
+      - alert: NodeDown
+        expr: up{job="windows"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "M.Tech Project Alert: Node Failure"
+          description: "The windows_exporter on localhost:9182 has been down for more than 30 seconds."
